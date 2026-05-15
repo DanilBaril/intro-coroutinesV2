@@ -121,9 +121,14 @@ interface Contributors: CoroutineScope {
         val elapsedTime: String = ""
     )
 
+    private fun calculateElapsedTime(startTime: Long): String {
+        val time = System.currentTimeMillis() - startTime
+        return "${(time / 1000)}.${time % 1000 / 100} sec"
+    }
+
     private fun clearResults() {
         updateContributors(listOf())
-        updateLoadingStatus(IN_PROGRESS)
+        updateLoadingStatus(LoadingStateData(status = LoadingStatus.IN_PROGRESS))
         setActionsStatus(newLoadingEnabled = false)
     }
 
@@ -133,7 +138,9 @@ interface Contributors: CoroutineScope {
         completed: Boolean = true
     ) {
         updateContributors(users)
-        updateLoadingStatus(if (completed) COMPLETED else IN_PROGRESS, startTime)
+        val status = if (completed) LoadingStatus.COMPLETED else LoadingStatus.IN_PROGRESS
+        val elapsedTime = calculateElapsedTime(startTime)
+        updateLoadingStatus(LoadingStateData(status = status, startTime = startTime, elapsedTime = elapsedTime))
         if (completed) {
             setActionsStatus(newLoadingEnabled = true)
         }
@@ -167,7 +174,7 @@ interface Contributors: CoroutineScope {
         // cancel the loading job if the 'cancel' button was clicked
         val listener = ActionListener {
             loadingJob.cancel()
-            updateLoadingStatus(CANCELED)
+            updateLoadingStatus(LoadingStateData(status = LoadingStatus.CANCELED))
         }
         addCancelListener(listener)
 
@@ -212,4 +219,6 @@ interface Contributors: CoroutineScope {
     fun setParams(params: Params)
 
     fun getParams(): Params
+
+    fun updateLoadingStatus(newStatus: LoadingStateData)
 }
